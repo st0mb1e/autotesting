@@ -1,20 +1,23 @@
-# UI-тесты Books to Scrape и Wikipedia для Android
+# Автотесты Books to Scrape и Wikipedia для Android
 
-Проект проверяет [каталог Books to Scrape](https://books.toscrape.com/) в Chrome и поиск, историю запросов и языковые настройки в [Wikipedia для Android](https://github.com/wikimedia/apps-android-wikipedia). Оба набора используют Java, TestNG и Gradle Wrapper. Веб-тесты запускаются отдельно от Appium.
+Итоговый проект по дисциплине «Тестирование сервисов и приложений».<br>
+**Работу выполнил Ярцев Владислав.**
 
-[План и критерии](TEST_PLAN.md) · [Пример отчёта](docs/results.md) · [Настройки](src/test/resources/config.properties)
+В [Books to Scrape](https://books.toscrape.com/) я проверил, можно ли найти книгу по жанру и совпадает ли цена в каталоге и в карточке. В [Wikipedia для Android](https://github.com/wikimedia/apps-android-wikipedia) меня интересовали первый запуск, поиск по части названия статьи и история запросов.
 
-Проверено на macOS 15.7.3 (Apple Silicon) с JDK 21.0.6 и Gradle 8.14.3. Веб-набор запускался в Chrome 159.0.8154.108. Мобильный набор запускался на эмуляторе Pixel 5 с Android 14/API 34, локалью en-US и Wikipedia 50626. Драйвер UiAutomator2 6.7.7 работает через Appium Server 3.1.2.
+Оба набора я написал на Java с TestNG. В [контрольном запуске](docs/results.md) прошли все 12 проверок за 1 минуту 26 секунд.
 
-| Набор | Команда из корня проекта | Что требуется |
-|---|---|---|
-| Веб | `./gradlew test` | JDK 21, Chrome, доступ к интернету |
-| Android | `./gradlew mobileTest` | JDK 21, тестовый эмулятор с Wikipedia, локальный Appium |
-| Оба подряд | `./gradlew allUiTests` | Оба окружения |
+| Что запустить | Команда из корня проекта | Проверок |
+|---|---|---:|
+| [Каталог в Chrome](#запуск-в-chrome) | `./gradlew test` | 6 |
+| [Wikipedia на Android](#запуск-на-android) | `./gradlew mobileTest` | 6 |
+| Оба набора по очереди | `./gradlew allUiTests` | 12 |
 
-## Быстрый запуск в Chrome
+[План и критерии задания](TEST_PLAN.md) · [Сценарии](#сценарии-и-ожидаемые-результаты) · [Устройство проекта](#как-устроен-проект) · [Отчёты](#где-смотреть-результаты)
 
-Установите JDK 21 и Google Chrome, задайте `JAVA_HOME` и добавьте `$JAVA_HOME/bin` в `PATH`. Отдельная установка Gradle не нужна. Команды ниже рассчитаны на macOS и Linux. В Windows команды Gradle запускаются через `gradlew.bat`.
+## Запуск в Chrome
+
+Для сайта хватит JDK 21, Chrome и доступа в интернет. Укажите путь к JDK в `JAVA_HOME` и добавьте `$JAVA_HOME/bin` в `PATH`. Gradle Wrapper уже есть в репозитории.
 
 ```sh
 git clone https://github.com/st0mb1e/autotesting.git
@@ -23,24 +26,70 @@ java -version
 ./gradlew test
 ```
 
-WebDriverManager подбирает ChromeDriver для установленного Chrome и сохраняет его в `.gradle/webdrivers`. При первом запуске нужны доступ к Maven Central, сервисам Gradle и Chrome for Testing. По умолчанию Chrome работает без окна. Для запуска с окном или выбора одного метода используйте следующие команды.
+По умолчанию Chrome работает без окна. Если хотите увидеть, как тест открывает разделы *Travel* и *Mystery*, запустите его так.
 
 ```sh
-./gradlew test -Dweb.headless=false
-./gradlew test --tests 'qa.tests.web.CatalogTest.menuFiltersByCategory'
+./gradlew test --tests 'qa.tests.web.CatalogTest.menuFiltersByCategory' -Dweb.headless=false
 ```
 
-## Запуск Wikipedia на Android
+При первом запуске Gradle скачает зависимости, а WebDriverManager подберёт ChromeDriver и сохранит его в `.gradle/webdrivers`. Команды в README рассчитаны на macOS и Linux. В Windows для запуска Gradle используйте `gradlew.bat`.
 
-Используйте отдельное тестовое устройство с английским интерфейсом (English US), доступом к английской Wikipedia и без личного аккаунта. **Перед каждым мобильным тестом Appium очищает данные приложения Wikipedia**, в том числе локальные списки и историю. APK остаётся установленным.
+## Сценарии и ожидаемые результаты
 
-### 1. Подготовка SDK и эмулятора
+### Книжный каталог
 
-Нужны [Android SDK Command-line Tools](https://developer.android.com/studio#command-line-tools-only), Platform Tools, Build Tools и Android Emulator с аппаратным ускорением. Для Appium нужны Node.js 22.20.0 и npm 10.9.3 либо совместимые версии. Укажите в `ANDROID_HOME` каталог SDK. Для SDK из Android Studio на macOS это обычно `$HOME/Library/Android/sdk`, на Linux — `$HOME/Android/Sdk`.
+В каталоге вместо *A Light in the Attic* видно только *A Light in the ...*. Полное название я беру из атрибута `title` ссылки в [CatalogPage](src/test/java/qa/pages/web/CatalogPage.java).
 
-Выполняйте команды из корня проекта. В каждом новом терминале для Android подключайте `source scripts/android-env.sh`. Скрипт добавляет инструменты в `PATH`. Если `ANDROID_HOME` не задан и в проекте есть SDK в `.local/android-sdk`, скрипт выберет его.
+- **W1. Главная страница.** Видны заголовок *All products*, счётчик *Page 1 of 50* и 20 разных книг.
+- **W2. Выбор жанра.** Проверяю заголовок раздела и убеждаюсь, что в список не попала *A Light in the Attic* из раздела *Poetry*.
+  - В *Travel* вижу 11 книг, среди них *It's Only the Himalayas*.
+  - На первой странице *Mystery* вижу 20 книг, в том числе *Sharp Objects*.
+- **W3. Перелистывание.** На второй странице 20 новых книг. После возврата порядок книг на первой странице сохраняется.
+- **W4. Карточка книги.** Сверяю название *A Light in the Attic* и код UPC `a897fe39b1053632`. В каталоге и в карточке книга стоит £51.77. В наличии 22 экземпляра.
+- **W5. Возврат к жанру.** Ссылка *Poetry* над карточкой ведёт в раздел, где есть эта же книга.
 
-Следующие команды нужны только при создании эмулятора. Для Mac с Apple Silicon используйте `arm64-v8a`, для компьютера с Intel или AMD укажите `x86_64`. При установке ознакомьтесь с лицензией Android SDK.
+В [CatalogTest](src/test/java/qa/tests/web/CatalogTest.java) пять сценариев. Тест W2 запускается дважды через `@DataProvider`, поэтому в отчёте шесть проверок.
+
+### Wikipedia
+
+- **M1. Язык приложения.** При первом запуске открываю настройки языков. Первым в списке должен быть *English*.
+- **M2. Открытие статьи.** Ввожу `Eiffel Tow`, выбираю *Eiffel Tower* и сверяю заголовок открытой статьи.
+- **M3. Пустая выдача.** По запросу `Qzxvktrfpwlm982451653` появляется сообщение *No results*. Введённый текст остаётся в строке поиска.
+- **M4. Повторный поиск.** Ввожу `Mount Ever`, очищаю строку и выбираю тот же запрос из истории. В строке снова вижу `Mount Ever`, в результатах — *Mount Everest*.
+- **M5. Очистка истории.** Ищу `Saturn` и очищаю строку поиска. Запрос должен остаться в истории, пока я не подтвержу удаление.
+- **M6. Главный экран.** Пропускаю персонализацию и проверяю порядок вкладок — *Home*, *Saved*, *Search*, *Activity*, *More*.
+
+Слова *Eiffel Tower* встречаются и в заголовке, и в первом абзаце статьи. Если в M2 искать текст по всему экрану, тест может пройти даже при неверном заголовке. Поэтому в [ArticleScreen](src/test/java/qa/pages/mobile/ArticleScreen.java) я читаю заголовок прямо над кратким описанием статьи.
+
+В M5 я дважды открываю одно и то же окно подтверждения.
+
+```mermaid
+flowchart LR
+    A["В истории есть Saturn"] --> B{"Очистить историю?"}
+    B -->|No| C["Saturn остался в списке"]
+    C -->|Повторить удаление| B
+    B -->|Yes| D["История пуста"]
+```
+
+## Запуск на Android
+
+> [!WARNING]
+> Для этих тестов нужен отдельный эмулятор или тестовое устройство без личного аккаунта. Перед каждым сценарием Appium очищает данные Wikipedia, включая историю и сохранённые списки. Само приложение остаётся на устройстве.
+
+Я запускал тесты на эмуляторе Pixel 5 с Android 14 (API 34) и языком **English (US)**. Для поиска и открытия статей эмулятору нужен доступ к английской Wikipedia.
+
+### Что установить
+
+- JDK 21 с настроенной переменной `JAVA_HOME`.
+- Node.js и npm. Я использовал Node.js 22.20.0 и npm 10.9.3.
+- [Android SDK Command-line Tools](https://developer.android.com/studio#command-line-tools-only), Platform Tools, Build Tools и Android Emulator с аппаратным ускорением.
+
+Укажите путь к SDK в `ANDROID_HOME`. На macOS это обычно `$HOME/Library/Android/sdk`, на Linux — `$HOME/Android/Sdk`. Если переменная не задана, [скрипт окружения](scripts/android-env.sh) ищет SDK в `.local/android-sdk` внутри проекта.
+
+<details>
+<summary>Как создать эмулятор Pixel 5 с Android 14</summary>
+
+Выполните команды один раз из корня проекта. Для Apple Silicon оставьте `arm64-v8a`. Для Intel или AMD замените его на `x86_64`.
 
 ```sh
 source scripts/android-env.sh
@@ -50,88 +99,104 @@ sdkmanager "platform-tools" "emulator" "build-tools;35.0.0" "platforms;android-3
 avdmanager create avd --name Wikipedia_API_34 --device pixel_5 --package "$IMAGE"
 ```
 
-Если `avdmanager` предложит создать собственный профиль оборудования, выберите `no`. Убедитесь, что порт 5554 свободен. Запустите эмулятор в первом терминале и оставьте его работать.
+При установке ознакомьтесь с лицензией Android SDK. Если `avdmanager` предложит создать свой профиль оборудования, ответьте `no`.
+
+</details>
+
+### 1. Запустите эмулятор
+
+Удобно открыть три вкладки терминала в папке проекта. В первой запустите эмулятор. Порт 5554 должен быть свободен.
 
 ```sh
 source scripts/android-env.sh
 emulator -avd Wikipedia_API_34 -port 5554 -no-snapshot -no-boot-anim -no-audio -no-window -gpu software
 ```
 
-Для наблюдения за интерфейсом уберите `-no-window`. При использовании уже созданного тестового эмулятора достаточно запустить его и узнать идентификатор через `adb devices`.
+Чтобы видеть экран, уберите `-no-window`. Если тестовый эмулятор уже запущен, переходите к следующему шагу.
 
-### 2. Установка приложения и старт Appium
+### 2. Установите Wikipedia и запустите Appium
 
-Во втором терминале проверьте готовность системы. Устройство должно иметь статус `device`, а свойство `sys.boot_completed` должно вернуть `1`.
+Во второй вкладке проверьте, что Android загрузился.
 
 ```sh
 source scripts/android-env.sh
 adb devices
 adb -s emulator-5554 shell getprop sys.boot_completed
+```
+
+Рядом с `emulator-5554` должен появиться статус `device`, а команда `getprop` должна вернуть `1`. Если у устройства другой номер, замените его во всех командах.
+
+```sh
 ./scripts/install-wikipedia.sh emulator-5554
 npm ci
 npm run doctor
 npm run appium
 ```
 
-Скрипт загружает [официальный APK Wikipedia 50626 от 16.12.2026](https://releases.wikimedia.org/mobile/android/wikipedia/stable/wikipedia-50626-r-2026-12-16.apk), проверяет SHA-256 и устанавливает его через `adb install -r`. При ручной установке используйте этот же APK. Обновления Wikipedia могут менять разметку экранов.
+- [Скрипт установки](scripts/install-wikipedia.sh) скачивает [официальный APK Wikipedia 50626 от 16 декабря 2026 года](https://releases.wikimedia.org/mobile/android/wikipedia/stable/wikipedia-50626-r-2026-12-16.apk), сверяет SHA-256 и устанавливает приложение. Если ставите APK вручную, берите эту же версию. В других сборках могут отличаться экраны.
+- `npm ci` устанавливает Appium Server 3.1.2 и UiAutomator2 6.7.7 в папку проекта. Версии зафиксированы в [package-lock.json](package-lock.json).
+- В выводе `npm run doctor` ищите `0 required fixes needed`. Предупреждения о bundletool и GStreamer можно пропустить. Для этих тестов достаточно APK, трансляция экрана не нужна.
 
-Команда `npm ci` ставит Appium Server и драйвер UiAutomator2 локально по [package-lock.json](package-lock.json). Отдельно ставить глобальный Appium или регистрировать драйвер не нужно. Убедитесь, что `doctor` показывает `0 required fixes needed`. Предупреждения об отсутствии bundletool и GStreamer допустимы для тестирования установленного APK без трансляции экрана. Оставьте второй терминал с сервером открытым.
+Оставьте Appium работать. При следующем запуске с тем же APK и зависимостями во второй вкладке достаточно выполнить `source scripts/android-env.sh` и `npm run appium`.
 
-### 3. Выполнение тестов
+### 3. Запустите тесты
 
-В третьем терминале проверьте готовность Appium. В ответе на запрос `/status` ожидается `"ready":true`. Затем выберите нужную команду Gradle.
+В третьей вкладке проверьте, что сервер отвечает и в ответе есть `"ready":true`.
 
 ```sh
 curl -fsS http://127.0.0.1:4723/status
 ./gradlew mobileTest
 ```
 
-Для другого тестового эмулятора замените серийный номер и в команде установки APK, и в команде запуска. Параметр `--tests` позволяет выбрать отдельный класс или метод.
+| Что запустить | Команда |
+|---|---|
+| Только открытие статьи | `./gradlew mobileTest --tests 'qa.tests.mobile.SearchTest.searchOpensCorrectArticle'` |
+| Все мобильные тесты на другом эмуляторе | `./gradlew mobileTest -Dmobile.udid=emulator-5556` |
+| Увеличить время ожидания до 45 секунд | `./gradlew mobileTest -Dui.timeoutSeconds=45` |
 
-```sh
-./gradlew mobileTest -Dmobile.udid=emulator-5556
-./gradlew mobileTest --tests 'qa.tests.mobile.SearchTest.searchOpensCorrectArticle'
-./gradlew clean allUiTests
+После проверки остановите Appium сочетанием Ctrl+C. В этой же вкладке выполните `adb -s emulator-5554 emu kill`, чтобы выключить эмулятор.
+
+## Как устроен проект
+
+```mermaid
+flowchart LR
+    G["Gradle и TestNG"] -->|test| S["Selenium WebDriver"]
+    S --> C["Chrome"] --> B["Books to Scrape"]
+    G -->|mobileTest| A["Appium Server"]
+    A --> U["UiAutomator2"] --> W["Wikipedia на Android"]
 ```
 
-Чтобы закончить работу, остановите Appium сочетанием Ctrl+C и выполните `adb -s emulator-5554 emu kill` в терминале с настроенным SDK.
+В [тестах](src/test/java/qa/tests) я оставил шаги сценариев и проверки. Поиск элементов, нажатия и ожидания вынес в классы [страниц сайта](src/test/java/qa/pages/web) и [экранов приложения](src/test/java/qa/pages/mobile) по шаблону Page Object. Каждый тест получает новую сессию. После теста [UiTest](src/test/java/qa/tests/UiTest.java) закрывает драйвер даже при ошибке.
 
-## Сценарии и ожидаемые результаты
+[OnboardingTest](src/test/java/qa/tests/mobile/OnboardingTest.java) запускает приложение через `MainActivity`. Для [SearchTest](src/test/java/qa/tests/mobile/SearchTest.java) я открываю `SearchActivity` через системное действие Android `SEND` с типом `text/plain`. Так в каждом поисковом тесте можно сразу вводить запрос, не проходя заново экраны знакомства.
 
-| ID | Действия | Проверка |
-|---|---|---|
-| W1 | Открыть главную страницу каталога | Заголовок All products, страница 1 из 50, 20 разных книг |
-| W2 | Выбрать Travel и Mystery по очереди через DataProvider | У каждой категории свой заголовок, число карточек и ожидаемая книга. Книга из Poetry отсутствует |
-| W3 | Перейти на следующую страницу и вернуться | Выдача второй страницы отличается, исходный порядок восстанавливается |
-| W4 | Открыть A Light in the Attic | Заголовок, UPC, цена £51.77 и наличие 22 экземпляров. Цена совпадает с каталогом |
-| W5 | Из карточки перейти по ссылке Poetry | Открывается категория, содержащая выбранную книгу |
-| M1 | Пройти первые экраны знакомства и открыть языковые настройки | В списке первым указан English |
-| M2 | Ввести Eiffel Tow, выбрать Eiffel Tower | В открытой статье виден полный заголовок Eiffel Tower |
-| M3 | Ввести заведомо отсутствующий запрос | Отображается явное сообщение об отсутствии результатов, строка запроса сохраняется |
-| M4 | Очистить строку Mount Ever и выбрать запрос из недавних | Восстанавливаются запрос и результат Mount Everest |
-| M5 | Запросить очистку истории, сначала отменить, затем подтвердить | Отмена сохраняет Saturn, подтверждение возвращает пустую историю |
-| M6 | Завершить знакомство с приложением и пропустить персонализацию | На главном экране видны Home, Saved, Search, Activity и More в этом порядке |
+<details>
+<summary>Версии инструментов и параметры запуска</summary>
 
-## Архитектура и параметры
+Тесты я запускал на macOS 15.7.3 (Apple Silicon) с JDK 21.0.6, Gradle 8.14.3 и Chrome 159.0.8154.108. Версии библиотек указаны в [build.gradle](build.gradle), полное окружение — в [отчёте](docs/results.md).
 
-[Сборка](build.gradle) фиксирует версии Selenium, WebDriverManager, TestNG и Appium Java Client. [Веб-страницы](src/test/java/qa/pages/web) и [экраны Android](src/test/java/qa/pages/mobile) содержат локаторы, действия и явные ожидания. [Тесты](src/test/java/qa/tests) задают сценарии и проверяют результат. Каждый метод работает в новой сессии. После завершения `@AfterMethod(alwaysRun = true)` закрывает драйвер.
+Значения по умолчанию лежат в [config.properties](src/test/resources/config.properties). Параметр `-Dключ=значение` меняет настройку на один запуск.
 
-Для проверки первого запуска используется MainActivity. Поисковые тесты открывают SearchActivity через поддерживаемое приложением действие Android SEND для `text/plain`. Они вводят запрос через интерфейс и не зависят от содержимого персональной ленты.
-
-Значение `-Dключ=значение` имеет приоритет над [config.properties](src/test/resources/config.properties).
-
-| Параметр | Назначение |
+| Параметр | За что отвечает |
 |---|---|
 | `web.url`, `web.headless` | Адрес каталога и запуск Chrome без окна |
-| `mobile.server` | Базовый адрес Appium, по умолчанию `http://127.0.0.1:4723` |
-| `mobile.udid` | Серийный номер выделенного устройства, по умолчанию `emulator-5554` |
-| `mobile.package` | Установленный пакет `org.wikipedia` |
-| `mobile.mainActivity`, `mobile.searchActivity` | Точки входа для первого запуска и поиска |
-| `ui.timeoutSeconds` | Максимальное время одного явного ожидания, по умолчанию 30 секунд |
+| `mobile.server` | Адрес Appium, по умолчанию `http://127.0.0.1:4723` |
+| `mobile.udid` | Номер устройства из `adb devices`, по умолчанию `emulator-5554` |
+| `mobile.package` | Пакет приложения `org.wikipedia` |
+| `mobile.mainActivity`, `mobile.searchActivity` | Экраны, с которых начинаются тесты |
+| `ui.timeoutSeconds` | Сколько ждать появления элемента, по умолчанию 30 секунд |
 
-## Диагностика и отчёты
+</details>
 
-- После запуска откройте `build/reports/tests/test/index.html` для сайта или `build/reports/tests/mobileTest/index.html` для Android. XML находится в `build/test-results/<задача>/`. [Пример прогона](docs/results.md) содержит результаты по каждому тесту.
-- При ошибке внутри теста в `build/diagnostics/` сохраняется снимок экрана, для Android также сохраняется XML интерфейса. `clean` удаляет все локальные отчёты и снимки.
-- Если не создаётся мобильная сессия, проверьте `adb devices`, `adb -s emulator-5554 shell pm path org.wikipedia`, адрес сервера и `npm run doctor`. Запускайте Appium из каталога проекта.
-- Если Wikipedia сообщает об ошибке подключения при поиске или загрузке статьи, тест один раз нажимает Retry в приложении. Повторная ошибка соединения или отсутствие ожидаемого текста приводят к падению теста. Проверьте сеть внутри эмулятора, язык и версию APK. При медленном соединении можно увеличить предел ожидания, например `./gradlew mobileTest -Dui.timeoutSeconds=45`.
+## Где смотреть результаты
+
+- **Chrome** — `build/reports/tests/test/index.html`.
+- **Android** — `build/reports/tests/mobileTest/index.html`.
+- **XML по каждому классу** — `build/test-results/test/` и `build/test-results/mobileTest/`.
+- **При падении теста** — снимок экрана в `build/diagnostics/`. Для Android рядом сохраняется XML с деревом элементов.
+
+Команда `./gradlew clean allUiTests` удаляет предыдущие отчёты и снимки, затем запускает оба набора заново.
+
+Если Appium не создаёт сессию, проверьте `adb devices`, наличие приложения через `adb -s emulator-5554 shell pm path org.wikipedia` и адрес сервера.
+
+Когда я отлаживал поиск, Wikipedia выдала *Cannot connect to internet*. В этом случае тест один раз нажимает *Retry*. Если связь не восстановилась, тест падает. Чтобы не спутать сбой сети с пустой выдачей, в M3 я отдельно проверяю сообщение *No results*.
