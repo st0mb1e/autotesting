@@ -15,14 +15,20 @@ if [[ "$(adb -s "$device" shell getprop sys.boot_completed | tr -d '\r')" != 1 ]
     exit 1
 fi
 
+verify_apk() {
+    if command -v sha256sum >/dev/null; then
+        printf '%s  %s\n' "$sha256" "$1" | sha256sum -c -
+    else
+        printf '%s  %s\n' "$sha256" "$1" | shasum -a 256 -c -
+    fi
+}
+
 mkdir -p .local/downloads
-if [[ ! -f "$apk" ]]; then
-    curl --fail --location --retry 3 --output "$apk.part" "$url"
+if [[ ! -f "$apk" ]] || ! verify_apk "$apk"; then
+    curl --fail --location --http1.1 --connect-timeout 15 \
+        --speed-limit 1024 --speed-time 45 --retry 3 --retry-all-errors \
+        --output "$apk.part" "$url"
+    verify_apk "$apk.part"
     mv "$apk.part" "$apk"
-fi
-if command -v sha256sum >/dev/null; then
-    printf '%s  %s\n' "$sha256" "$apk" | sha256sum -c -
-else
-    printf '%s  %s\n' "$sha256" "$apk" | shasum -a 256 -c -
 fi
 adb -s "$device" install -r "$apk"

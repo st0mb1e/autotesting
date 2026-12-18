@@ -5,7 +5,7 @@
 
 В проекте было реализовано 11 сценариев на Java с использованием TestNG. Сценарий выбора жанра выполнялся дважды — для *Travel* и *Mystery*.
 
-[Отчёт от 18 декабря 2026 года](docs/results.md) · [План проекта](TEST_PLAN.md) · [Запуск в Chrome](#запуск-в-chrome) · [Запуск на Android](#запуск-на-android)
+[Отчёт от 19 декабря 2026 года](docs/results.md) · [План проекта](TEST_PLAN.md) · [Подготовка](#подготовка-проекта) · [Запуск в Chrome](#запуск-в-chrome) · [Запуск на Android](#запуск-на-android)
 
 | Объект тестирования | Окружение | Пройдено | Отчёты Gradle (XML) |
 |---|---|---:|---|
@@ -51,13 +51,20 @@ flowchart LR
     A --> U["UiAutomator2"] --> W["Wikipedia на Android"]
 ```
 
-## Запуск в Chrome
+## Подготовка проекта
 
-Требуются Git, JDK 21 (`JAVA_HOME`), Google Chrome и доступ в интернет. Зависимости из [build.gradle](build.gradle) загружаются при первом запуске.
+Для обоих наборов нужны Git, JDK 21 (`JAVA_HOME`) и доступ в интернет. В проект включён Gradle Wrapper. TestNG, Selenium и Appium Java Client подключены в [build.gradle](build.gradle).
 
 ```sh
 git clone https://github.com/st0mb1e/autotesting.git
 cd autotesting
+```
+
+## Запуск в Chrome
+
+Для веб-тестов требуется Google Chrome. Драйвер подбирается автоматически через WebDriverManager.
+
+```sh
 ./gradlew test
 ```
 
@@ -67,7 +74,10 @@ cd autotesting
 
 > **Важно.** Перед каждым тестом Appium очищает данные Wikipedia. Для запуска нужен отдельный эмулятор без личного аккаунта.
 
-Для запуска использовались JDK 21, Node.js 22.20.0, npm 10.9.3 и [Android SDK](https://developer.android.com/studio#command-line-tools-only) с Command-line Tools, Platform Tools, Build Tools и Android Emulator. Пути к JDK и SDK задаются в `JAVA_HOME` и `ANDROID_HOME`. Язык эмулятора — English (US).
+- Для Appium использовались Node.js 22.20.0 и npm 10.9.3.
+- В [Android SDK](https://developer.android.com/studio#command-line-tools-only) нужны Command-line Tools, Platform Tools, Build Tools и Android Emulator. Путь к SDK задаётся в `ANDROID_HOME`.
+- Для установки APK нужны Bash, curl 7.71 или новее и `shasum` либо `sha256sum`.
+- Язык эмулятора — English (US). Для поиска статей нужен доступ к английской Wikipedia.
 
 <details>
 <summary>Создание эмулятора Pixel 5 с Android 14</summary>
@@ -95,7 +105,7 @@ emulator -avd Wikipedia_API_34 -port 5554 -no-snapshot -no-boot-anim -no-audio -
 
 **2. Установка Wikipedia и запуск Appium**
 
-После загрузки Android [скрипт](scripts/install-wikipedia.sh) устанавливает [Wikipedia 50626](https://releases.wikimedia.org/mobile/android/wikipedia/stable/wikipedia-50626-r-2026-12-16.apk). Через `npm ci` устанавливаются Appium 3.1.2 и UiAutomator2 6.7.7.
+После сообщения `Boot completed` в первой вкладке можно запустить [установку Wikipedia 50626](scripts/install-wikipedia.sh) из [официального APK](https://releases.wikimedia.org/mobile/android/wikipedia/stable/wikipedia-50626-r-2026-12-16.apk). Команда `npm ci` устанавливает Appium 3.1.2 и UiAutomator2 6.7.7.
 
 ```sh
 source scripts/android-env.sh
