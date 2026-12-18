@@ -1,0 +1,12 @@
+{
+  "name": "wikipedia-ui-tests",
+  "private": true,
+  "scripts": {
+    "appium": "appium --address 127.0.0.1 --port 4723",
+    "doctor": "appium driver doctor uiautomator2"
+  },
+  "devDependencies": {
+    "appium": "3.1.2",
+    "appium-uiautomator2-driver": "6.7.7"
+  }
+}

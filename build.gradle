@@ -1,0 +1,61 @@
+plugins {
+    id 'java'
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    testImplementation enforcedPlatform('org.seleniumhq.selenium:selenium-bom:4.49.0')
+    testImplementation 'org.seleniumhq.selenium:selenium-java'
+    testImplementation 'io.github.bonigarcia:webdrivermanager:6.4.1'
+    testImplementation 'io.appium:java-client:10.1.1'
+    testImplementation 'org.testng:testng:7.11.0'
+    testRuntimeOnly 'org.slf4j:slf4j-simple:2.0.17'
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.release = 17
+    options.encoding = 'UTF-8'
+}
+
+tasks.withType(Test).configureEach {
+    useTestNG()
+    // Both targets are external. Unchanged Java sources do not imply a fresh test run.
+    outputs.upToDateWhen { false }
+    outputs.doNotCacheIf('Live UI') { true }
+    systemProperties System.properties.findAll { key, value ->
+        key.startsWith('web.') || key.startsWith('mobile.') || key.startsWith('ui.')
+    }
+    testLogging {
+        events 'passed', 'skipped', 'failed'
+        exceptionFormat = 'full'
+    }
+    afterSuite { suite, result ->
+        if (!suite.parent) {
+            logger.lifecycle("Tests: ${result.testCount}, passed: ${result.successfulTestCount}, " +
+                    "failed: ${result.failedTestCount}, skipped: ${result.skippedTestCount}")
+        }
+    }
+}
+
+test {
+    description = 'Run the Books to Scrape browser tests'
+    include '**/tests/web/*Test.class'
+}
+
+tasks.register('mobileTest', Test) {
+    group = 'verification'
+    description = 'Run the Wikipedia tests on an Android device via Appium'
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    include '**/tests/mobile/*Test.class'
+    mustRunAfter test
+}
+
+tasks.register('allUiTests') {
+    group = 'verification'
+    description = 'Run web and Android UI tests in sequence'
+    dependsOn test, mobileTest
+}

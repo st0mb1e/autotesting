@@ -1,0 +1,6 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuite name="qa.tests.mobile.OnboardingTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-12-18T19:48:07.565Z" time="14.9">
+  <properties />
+  <testcase name="firstLaunchOpensLanguageSettingsWithEnglishAsPrimary" classname="qa.tests.mobile.OnboardingTest" time="4.103" />
+  <testcase name="skipPersonalizationOpensMainNavigation" classname="qa.tests.mobile.OnboardingTest" time="6.897" />
+</testsuite>
